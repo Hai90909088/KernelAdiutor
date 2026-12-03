@@ -1,10 +1,10 @@
 apply plugin: 'com.android.application'
 
 android {
-    namespace "com.grarak.kerneladiutor"
+    namespace "com.cpu.gpu.max"
     compileSdkVersion 27
     defaultConfig {
-        applicationId "com.grarak.kerneladiutor"
+        applicationId "com.cpu.gpu.max"
         minSdkVersion 15
         targetSdkVersion 27
         versionCode 262

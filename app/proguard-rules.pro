@@ -4,11 +4,11 @@
     public <init>();
 }
 
--keep class com.grarak.kerneladiutor.views.NavHeaderView {
+-keep class com.cpu.gpu.max.views.NavHeaderView {
     public <init>(...);
 }
 
--keep class com.grarak.kerneladiutor.views.XYGraph {
+-keep class com.cpu.gpu.max.views.XYGraph {
     public <init>(...);
 }
 

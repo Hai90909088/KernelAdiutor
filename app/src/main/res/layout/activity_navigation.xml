@@ -7,7 +7,7 @@
     android:layout_height="match_parent"
     android:background="@color/amoled_bg"
     android:fitsSystemWindows="true"
-    tools:context="com.grarak.kerneladiutor.activities.NavigationActivity"
+    tools:context="com.cpu.gpu.max.activities.NavigationActivity"
     tools:openDrawer="start">
 
     <LinearLayout

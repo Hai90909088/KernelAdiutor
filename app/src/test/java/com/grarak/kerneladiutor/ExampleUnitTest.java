@@ -1,4 +1,4 @@
-package com.grarak.kerneladiutor;
+package com.cpu.gpu.max;
 
 import org.junit.Test;
 

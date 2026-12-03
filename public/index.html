@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Kernel Adiutor</title>
+  <title>CPU MAX</title>
   <style>
     :root {
       --amoled-bg: #000000;
@@ -260,22 +260,6 @@
     .drawer-unit {
       font-size: 12px;
       color: var(--muted);
-    }
-
-    .drawer-apply-btn {
-      background: rgba(41, 182, 246, 0.15);
-      border: 1px solid var(--cyan-track-border);
-      border-radius: 6px;
-      color: var(--cyan);
-      font-size: 13px;
-      font-weight: 600;
-      padding: 6px 10px;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-
-    .drawer-apply-btn:hover {
-      background: rgba(41, 182, 246, 0.25);
     }
 
     .tabs {
@@ -541,22 +525,26 @@
     .slider-row {
       display: flex;
       align-items: center;
-      height: var(--slider-height, 44px);
-      margin-top: 4px;
-      gap: 4px;
+      height: 28px;
+      margin-top: 6px;
+      gap: 6px;
     }
 
     .step-btn {
       width: 26px;
-      height: 40px;
+      height: 28px;
       padding: 0;
-      background: none;
-      border: none;
+      background: var(--pill-bg);
+      border: 1px solid var(--pill-border);
+      border-radius: 6px;
       color: var(--text);
-      font-size: 18px;
+      font-size: 16px;
       font-weight: 700;
       cursor: pointer;
       flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
 
     input[type="range"] {
@@ -565,7 +553,7 @@
       margin: 0;
       accent-color: var(--cyan);
       cursor: pointer;
-      height: var(--slider-bar-height, 6px);
+      height: 22px;
     }
 
     .simple-card {
@@ -607,7 +595,7 @@
     <div class="drawer-overlay" id="drawerOverlay"></div>
     <nav class="nav-drawer" id="navDrawer">
       <div class="drawer-header">
-        <div class="drawer-app-name">Kernel Adiutor</div>
+        <div class="drawer-app-name">CPU MAX</div>
         <div class="drawer-app-sub">Control & Tweaks</div>
       </div>
       <div class="drawer-body">
@@ -622,20 +610,13 @@
           <span class="drawer-item-icon">💾</span> Lịch trình nhập xuất I/O
         </button>
       </div>
-      <div class="drawer-settings-box">
-        <div class="drawer-settings-label">Kích thước thanh trượt (px)</div>
-        <div class="drawer-settings-input-group">
-          <input type="number" id="sliderHeightInput" value="44" min="28" max="90" class="drawer-number-input" />
-          <span class="drawer-unit">px</span>
-          <button class="drawer-apply-btn" id="sliderApplyBtn">Áp dụng</button>
-        </div>
-      </div>
+
     </nav>
 
     <header class="toolbar">
       <div class="toolbar-left">
         <button class="menu-btn" id="menuBtn" aria-label="Menu">☰</button>
-        <span class="app-title">Kernel Adiutor</span>
+        <span class="app-title">CPU MAX</span>
       </div>
       <div class="boot-toggle" id="bootToggle">
         <span>Khởi động</span>
@@ -764,24 +745,7 @@
       });
     });
 
-    const sliderHeightInput = document.getElementById("sliderHeightInput");
-    const sliderApplyBtn = document.getElementById("sliderApplyBtn");
-    const appShell = document.getElementById("appShell");
 
-    const applySliderHeight = () => {
-      const val = parseInt(sliderHeightInput.value, 10);
-      if (!isNaN(val) && val >= 20 && val <= 150) {
-        appShell.style.setProperty("--slider-height", val + "px");
-        appShell.style.setProperty("--slider-bar-height", Math.max(4, Math.round(val * 0.14)) + "px");
-      }
-    };
-
-    sliderApplyBtn.addEventListener("click", applySliderHeight);
-    sliderHeightInput.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") {
-        applySliderHeight();
-      }
-    });
 
     const bootToggle = document.getElementById("bootToggle");
     const bootSwitch = document.getElementById("bootSwitch");
@@ -884,6 +848,10 @@
         });
 
         rangeInput.addEventListener("input", (e) => {
+          applyFreq(Number(e.target.value));
+        });
+
+        rangeInput.addEventListener("change", (e) => {
           applyFreq(Number(e.target.value));
         });
 
