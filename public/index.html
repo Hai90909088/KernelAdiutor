@@ -17,6 +17,7 @@
       --cyan-track-border: #1e5e78;
       --text: #ffffff;
       --muted: #9aa8b5;
+      --card-margin: 10px;
     }
 
     * {
@@ -525,20 +526,20 @@
     .slider-row {
       display: flex;
       align-items: center;
-      height: 28px;
+      height: 40px;
       margin-top: 6px;
       gap: 6px;
     }
 
     .step-btn {
-      width: 26px;
-      height: 28px;
+      width: 32px;
+      height: 38px;
       padding: 0;
       background: var(--pill-bg);
-      border: 1px solid var(--pill-border);
-      border-radius: 6px;
+      border: 1.5px solid var(--pill-border);
+      border-radius: 999px;
       color: var(--text);
-      font-size: 16px;
+      font-size: 18px;
       font-weight: 700;
       cursor: pointer;
       flex-shrink: 0;
@@ -553,7 +554,33 @@
       margin: 0;
       accent-color: var(--cyan);
       cursor: pointer;
-      height: 22px;
+      height: 38px;
+      background: var(--pill-bg);
+      border: 1.5px solid var(--pill-border);
+      border-radius: 999px;
+      appearance: none;
+      outline: none;
+      padding: 0 4px;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      appearance: none;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: var(--cyan);
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.5);
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: var(--cyan);
+      cursor: pointer;
+      border: none;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.5);
     }
 
     .simple-card {
