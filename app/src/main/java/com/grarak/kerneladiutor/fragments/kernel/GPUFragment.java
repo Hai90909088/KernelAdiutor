@@ -145,8 +145,11 @@ public class GPUFragment extends RecyclerViewFragment {
                 mGpuControl.setFreqLabels(freqLabels);
                 int maxF = mGPUFreq.hasMaxFreq() ? mGPUFreq.getMaxFreq() : mGPUFreq.getCurFreq();
                 mGpuControl.setFreqIndex(freqs.indexOf(maxF));
-                mGpuControl.setOnFreqSelectedListener(idx ->
-                        mGPUFreq.setMaxFreq(freqs.get(idx), getActivity()));
+                mGpuControl.setOnFreqSelectedListener(idx -> {
+                    int freq = freqs.get(idx);
+                    if (mGPUFreq.hasMinFreq()) mGPUFreq.setMinFreq(freq, null);
+                    if (mGPUFreq.hasMaxFreq()) mGPUFreq.setMaxFreq(freq, getActivity());
+                });
             }
 
             items.add(mGpuControl);

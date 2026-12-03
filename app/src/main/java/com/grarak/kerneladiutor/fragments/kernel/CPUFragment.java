@@ -182,8 +182,11 @@ public class CPUFragment extends RecyclerViewFragment {
             if (hasFreqs) {
                 int maxF = mCPUFreq.getMaxFreq(cluster.firstCpu, false);
                 control.setFreqIndex(findClosestFreqIndex(freqs, maxF));
-                control.setOnFreqSelectedListener(position ->
-                        mCPUFreq.setMaxFreq(freqs.get(position), cluster.firstCpu, cluster.lastCpu, getActivity()));
+                control.setOnFreqSelectedListener(position -> {
+                    int freq = freqs.get(position);
+                    mCPUFreq.setMinFreq(freq, cluster.firstCpu, cluster.lastCpu, null);
+                    mCPUFreq.setMaxFreq(freq, cluster.firstCpu, cluster.lastCpu, getActivity());
+                });
             }
 
             ClusterHolder holder = new ClusterHolder(cluster, control, freqs);
