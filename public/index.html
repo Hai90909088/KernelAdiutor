@@ -583,6 +583,26 @@
       box-shadow: 0 2px 6px rgba(0,0,0,0.5);
     }
 
+    .card-apply-btn {
+      width: 100%;
+      height: 38px;
+      background: var(--pill-bg);
+      border: 1.5px solid var(--pill-border);
+      border-radius: 8px;
+      color: var(--cyan);
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .card-apply-btn:hover {
+      background: rgba(41, 182, 246, 0.15);
+    }
+
     .simple-card {
       background: var(--card-bg);
       border: 1px solid var(--card-border);
@@ -813,6 +833,7 @@
       const container = document.getElementById(containerId);
       container.innerHTML = "";
       list.forEach((c, ci) => {
+        if (c.pendingIdx === undefined) c.pendingIdx = c.freqIdx;
         const card = document.createElement("div");
         card.className = "cluster-card";
         card.innerHTML = `
@@ -836,67 +857,107 @@
           <div class="freq-selector-row">
             <span class="freq-label">Xung nhịp</span>
             <div class="pill-select pill-freq">
-              <span class="freq-val">${c.freqs[c.freqIdx]}</span>
+              <span class="freq-val">${c.freqs[c.pendingIdx]}</span>
               <div class="freq-dropdown">
                 <span>▼</span>
                 <select data-type="freq">
-                  ${c.freqs.map((f, fi) => `<option value="${fi}" ${fi === c.freqIdx ? "selected" : ""}>${f}</option>`).join("")}
+                  ${c.freqs.map((f, fi) => `<option value="${fi}" ${fi === c.pendingIdx ? "selected" : ""}>${f}</option>`).join("")}
                 </select>
               </div>
             </div>
           </div>
           <div class="slider-row">
             <button class="step-btn" data-step="-1">—</button>
-            <input type="range" min="0" max="${c.freqs.length - 1}" value="${c.freqIdx}" />
+            <input type="range" min="0" max="${c.freqs.length - 1}" value="${c.pendingIdx}" />
             <button class="step-btn" data-step="1">+</button>
           </div>
+          <button class="card-apply-btn">Áp dụng</button>
         `;
         container.appendChild(card);
 
         const valEl = card.querySelector(".freq-val");
         const selectEl = card.querySelector('select[data-type="freq"]');
         const rangeInput = card.querySelector('input[type="range"]');
+        const applyBtn = card.querySelector(".card-apply-btn");
 
-        const syncCard = () => {
-          valEl.textContent = c.freqs[c.freqIdx];
-          selectEl.value = String(c.freqIdx);
-          rangeInput.value = String(c.freqIdx);
-          c.curIdx = c.freqIdx;
-          renderBars(list, dashId);
+        const syncPreview = () => {
+          valEl.textContent = c.freqs[c.pendingIdx];
+          selectEl.value = String(c.pendingIdx);
+          rangeInput.value = String(c.pendingIdx);
         };
 
-        const applyFreq = (nextIdx) => {
-          c.freqIdx = Math.max(0, Math.min(c.freqs.length - 1, nextIdx));
-          syncCard();
+        const setPending = (nextIdx) => {
+          c.pendingIdx = Math.max(0, Math.min(c.freqs.length - 1, nextIdx));
+          syncPreview();
         };
 
         selectEl.addEventListener("change", (e) => {
-          applyFreq(Number(e.target.value));
+          setPending(Number(e.target.value));
         });
 
         rangeInput.addEventListener("input", (e) => {
-          applyFreq(Number(e.target.value));
-        });
-
-        rangeInput.addEventListener("change", (e) => {
-          applyFreq(Number(e.target.value));
+          setPending(Number(e.target.value));
         });
 
         card.querySelectorAll(".step-btn").forEach((btn) => {
           btn.addEventListener("click", () => {
             const delta = Number(btn.dataset.step);
-            applyFreq(c.freqIdx + delta);
+            setPending(c.pendingIdx + delta);
           });
+        });
+
+        applyBtn.addEventListener("click", () => {
+          c.freqIdx = c.pendingIdx;
+          c.curIdx = c.freqIdx;
+          if (c.onApply) {
+            c.onApply(c.freqs[c.freqIdx]);
+          } else {
+            renderBars(list, dashId);
+          }
         });
 
         card.querySelector("select[data-gov-ci]").addEventListener("change", (e) => {
           c.governor = e.target.value;
+          if (c.onGovernorChange) {
+            c.onGovernorChange(e.target.value);
+          }
         });
       });
     }
 
+    const cpuSingleControl = [
+      {
+        name: "CPU",
+        cores: "1-8",
+        governor: "walt",
+        governors: ["walt", "schedutil", "performance"],
+        freqs: ["307MHz", "499MHz", "768MHz", "1,02GHz", "1,34GHz", "1,65GHz", "2,02GHz", "2,80GHz", "3,19GHz"],
+        freqIdx: 6,
+        pendingIdx: 6,
+        curIdx: 6,
+        onApply: (selectedFreq) => {
+          clusters.forEach((c) => {
+            const idx = c.freqs.indexOf(selectedFreq);
+            if (idx >= 0) {
+              c.curIdx = idx;
+              c.freqIdx = idx;
+            } else {
+              c.curIdx = c.freqs.length - 1;
+              c.freqIdx = c.curIdx;
+            }
+          });
+          renderBars(clusters, "cpuDashBars");
+        },
+        onGovernorChange: (gov) => {
+          clusters.forEach((c) => {
+            c.governor = gov;
+          });
+        }
+      }
+    ];
+
     renderBars(clusters, "cpuDashBars");
-    renderControlList(clusters, "cpuClusters", "cpuDashBars");
+    renderControlList(cpuSingleControl, "cpuClusters", "cpuDashBars");
     renderBars(gpuCluster, "gpuDashBars");
     renderControlList(gpuCluster, "gpuControls", "gpuDashBars");
   </script>

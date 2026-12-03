@@ -42,6 +42,7 @@ import com.cpu.gpu.max.views.recyclerview.TitleView;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -58,6 +59,8 @@ public class CPUFragment extends RecyclerViewFragment {
     private final List<ClusterHolder> mClusterHolders = new ArrayList<>();
     private final List<SelectView> mScreenOffSelects = new ArrayList<>();
     private final List<CPUFreq.Cluster> mScreenOffClusters = new ArrayList<>();
+    private ClusterControlView mUnifiedControl;
+    private List<Integer> mUnifiedFreqs;
 
     private PathReaderFragment mGovernorTunableFragment;
     private Dialog mGovernorTunableErrorDialog;
@@ -155,46 +158,15 @@ public class CPUFragment extends RecyclerViewFragment {
 
         for (final CPUFreq.Cluster cluster : clusters) {
             final List<Integer> freqs = mCPUFreq.getFreqs(cluster.firstCpu);
-            List<String> freqLabels = new ArrayList<>();
-            if (freqs != null) {
+            ClusterHolder holder = new ClusterHolder(cluster, null, freqs);
+            holder.governor = mCPUFreq.getGovernor(cluster.firstCpu, false);
+            mClusterHolders.add(holder);
+
+            if (mCPUFreq.hasMaxScreenOffFreq(cluster.firstCpu) && freqs != null && !freqs.isEmpty()) {
+                List<String> freqLabels = new ArrayList<>();
                 for (int freq : freqs) {
                     freqLabels.add(ClusterControlView.formatFreqKhz(freq));
                 }
-            }
-
-            ClusterControlView control = new ClusterControlView();
-            control.setTitle(getString(R.string.cluster_label, cluster.index + 1));
-            control.setShowTunables(true);
-            control.setOnTunablesClickListener(v -> showGovernorTunables(cluster.firstCpu, cluster.lastCpu));
-            control.setShowCores(true);
-            control.setCoresText(cluster.getCoresDisplay());
-            control.setOnCoresClickListener(v -> showCoresDialog(cluster));
-
-            List<String> govs = mCPUFreq.getGovernors(cluster.firstCpu);
-            control.setGovernors(govs);
-            String curGov = mCPUFreq.getGovernor(cluster.firstCpu, false);
-            control.setCurrentGovernor(curGov);
-            control.setOnGovernorSelectedListener(governor ->
-                    mCPUFreq.setGovernor(governor, cluster.firstCpu, cluster.lastCpu, getActivity()));
-
-            control.setFreqLabels(freqLabels);
-            boolean hasFreqs = freqs != null && !freqs.isEmpty();
-            if (hasFreqs) {
-                int maxF = mCPUFreq.getMaxFreq(cluster.firstCpu, false);
-                control.setFreqIndex(findClosestFreqIndex(freqs, maxF));
-                control.setOnFreqSelectedListener(position -> {
-                    int freq = freqs.get(position);
-                    mCPUFreq.setMinFreq(freq, cluster.firstCpu, cluster.lastCpu, null);
-                    mCPUFreq.setMaxFreq(freq, cluster.firstCpu, cluster.lastCpu, getActivity());
-                });
-            }
-
-            ClusterHolder holder = new ClusterHolder(cluster, control, freqs);
-            holder.governor = curGov;
-            mClusterHolders.add(holder);
-            items.add(control);
-
-            if (mCPUFreq.hasMaxScreenOffFreq(cluster.firstCpu) && hasFreqs) {
                 SelectView screenOff = new SelectView();
                 screenOff.setTitle(getString(R.string.cluster_label, cluster.index + 1));
                 screenOff.setSummary(getString(R.string.cpu_max_screen_off_freq_summary));
@@ -206,6 +178,61 @@ public class CPUFragment extends RecyclerViewFragment {
                 mScreenOffClusters.add(cluster);
             }
         }
+
+        // Single unified slider control for all CPU cores
+        mUnifiedControl = new ClusterControlView();
+        mUnifiedControl.setTitle(getString(R.string.cpu));
+        mUnifiedControl.setShowTunables(true);
+        int lastCpu = Math.max(0, mCPUFreq.getCpuCount() - 1);
+        mUnifiedControl.setOnTunablesClickListener(v -> showGovernorTunables(0, lastCpu));
+        mUnifiedControl.setShowCores(true);
+        mUnifiedControl.setCoresText(getString(R.string.cores, mCPUFreq.getCpuCount()));
+        mUnifiedControl.setOnCoresClickListener(v -> showAllCoresDialog());
+
+        List<String> govs = mCPUFreq.getGovernors(0);
+        mUnifiedControl.setGovernors(govs);
+        String curGov = mCPUFreq.getGovernor(0, false);
+        mUnifiedControl.setCurrentGovernor(curGov);
+        mUnifiedControl.setOnGovernorSelectedListener(governor -> {
+            for (CPUFreq.Cluster cluster : clusters) {
+                mCPUFreq.setGovernor(governor, cluster.firstCpu, cluster.lastCpu, getActivity());
+            }
+        });
+
+        mUnifiedFreqs = new ArrayList<>();
+        for (CPUFreq.Cluster cluster : clusters) {
+            List<Integer> f = mCPUFreq.getFreqs(cluster.firstCpu);
+            if (f != null) {
+                for (int val : f) {
+                    if (!mUnifiedFreqs.contains(val)) {
+                        mUnifiedFreqs.add(val);
+                    }
+                }
+            }
+        }
+        Collections.sort(mUnifiedFreqs);
+
+        List<String> unifiedLabels = new ArrayList<>();
+        for (int freq : mUnifiedFreqs) {
+            unifiedLabels.add(ClusterControlView.formatFreqKhz(freq));
+        }
+        mUnifiedControl.setFreqLabels(unifiedLabels);
+
+        if (!mUnifiedFreqs.isEmpty()) {
+            int maxF = mCPUFreq.getMaxFreq(0, false);
+            mUnifiedControl.setFreqIndex(findClosestFreqIndex(mUnifiedFreqs, maxF));
+            mUnifiedControl.setOnFreqSelectedListener(position -> {
+                int freq = mUnifiedFreqs.get(position);
+                for (CPUFreq.Cluster cluster : clusters) {
+                    List<Integer> cFreqs = mCPUFreq.getFreqs(cluster.firstCpu);
+                    int targetFreq = (cFreqs != null && !cFreqs.isEmpty()) ? findClosestFreq(cFreqs, freq) : freq;
+                    mCPUFreq.setMinFreq(targetFreq, cluster.firstCpu, cluster.lastCpu, null);
+                    mCPUFreq.setMaxFreq(targetFreq, cluster.firstCpu, cluster.lastCpu, getActivity());
+                }
+            });
+        }
+
+        items.add(mUnifiedControl);
 
         if (screenOffCard.size() > 0) {
             items.add(screenOffCard);
@@ -234,6 +261,45 @@ public class CPUFragment extends RecyclerViewFragment {
             }
         }
         return bestIdx;
+    }
+
+    private int findClosestFreq(List<Integer> freqs, int target) {
+        if (freqs == null || freqs.isEmpty()) return target;
+        int best = freqs.get(0);
+        int bestDiff = Math.abs(best - target);
+        for (int f : freqs) {
+            int diff = Math.abs(f - target);
+            if (diff < bestDiff) {
+                bestDiff = diff;
+                best = f;
+            }
+        }
+        return best;
+    }
+
+    private void showAllCoresDialog() {
+        if (getActivity() == null) return;
+        int count = mCPUFreq.getCpuCount();
+        String[] labels = new String[count];
+        for (int core = 0; core < count; core++) {
+            int freq = mCPUFreq.getCurFreq(core);
+            String state = freq == 0 ? getString(R.string.offline) : ClusterControlView.formatFreqKhz(freq);
+            labels[core] = getString(R.string.core, core + 1) + "  •  " + state;
+        }
+
+        mCoresDialog = new Dialog(getActivity())
+                .setTitle(getString(R.string.cores, count))
+                .setItems(labels, (dialog, which) -> {
+                    int core = which;
+                    if (core == 0) {
+                        Utils.toast(R.string.no_offline_core, getActivity());
+                    } else {
+                        boolean currentlyOnline = mCPUFreq.getCurFreq(core) != 0;
+                        mCPUFreq.onlineCpu(core, !currentlyOnline, true, getActivity());
+                    }
+                })
+                .setOnDismissListener(dialog -> mCoresDialog = null);
+        mCoresDialog.show();
     }
 
     private void showCoresDialog(final CPUFreq.Cluster cluster) {
@@ -561,12 +627,27 @@ public class CPUFragment extends RecyclerViewFragment {
         }
 
         for (ClusterHolder holder : mClusterHolders) {
-            if (holder.governor != null && !holder.governor.isEmpty()) {
-                holder.control.setCurrentGovernor(holder.governor);
+            if (holder.control != null) {
+                if (holder.governor != null && !holder.governor.isEmpty()) {
+                    holder.control.setCurrentGovernor(holder.governor);
+                }
+                if (holder.freqs != null && !holder.freqs.isEmpty()) {
+                    if (holder.maxFreq > 0) {
+                        holder.control.setFreqIndex(findClosestFreqIndex(holder.freqs, holder.maxFreq));
+                    }
+                }
             }
-            if (holder.freqs != null && !holder.freqs.isEmpty()) {
-                if (holder.maxFreq > 0) {
-                    holder.control.setFreqIndex(findClosestFreqIndex(holder.freqs, holder.maxFreq));
+        }
+
+        if (mUnifiedControl != null) {
+            String gov = mCPUFreq.getGovernor(0, false);
+            if (gov != null && !gov.isEmpty()) {
+                mUnifiedControl.setCurrentGovernor(gov);
+            }
+            if (mUnifiedFreqs != null && !mUnifiedFreqs.isEmpty()) {
+                int maxF = mCPUFreq.getMaxFreq(0, false);
+                if (maxF > 0) {
+                    mUnifiedControl.setFreqIndex(findClosestFreqIndex(mUnifiedFreqs, maxF));
                 }
             }
         }

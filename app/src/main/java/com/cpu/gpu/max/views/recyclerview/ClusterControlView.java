@@ -5,6 +5,7 @@ import android.content.Context;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewParent;
+import android.widget.Button;
 import android.widget.SeekBar;
 import android.widget.TextView;
 
@@ -40,6 +41,7 @@ public class ClusterControlView extends RecyclerViewItem {
     private View mFreqMinus;
     private SeekBar mFreqSeekBar;
     private View mFreqPlus;
+    private Button mApplyBtn;
 
     private CharSequence mTitle;
     private boolean mShowTunables = true;
@@ -51,6 +53,7 @@ public class ClusterControlView extends RecyclerViewItem {
 
     private List<String> mFreqLabels = new ArrayList<>();
     private int mFreqIndex = -1;
+    private int mPendingIndex = -1;
     private boolean mDragging;
 
     private OnGovernorSelectedListener mGovernorListener;
@@ -106,6 +109,7 @@ public class ClusterControlView extends RecyclerViewItem {
         mFreqMinus = view.findViewById(R.id.freq_minus);
         mFreqSeekBar = view.findViewById(R.id.freq_seekbar);
         mFreqPlus = view.findViewById(R.id.freq_plus);
+        mApplyBtn = view.findViewById(R.id.btn_apply);
 
         mTunablesBtn.setOnClickListener(v -> {
             if (mShowTunables && mTunablesListener != null) {
@@ -125,10 +129,13 @@ public class ClusterControlView extends RecyclerViewItem {
         mFreqMinus.setOnClickListener(v -> stepFreq(-1));
         mFreqPlus.setOnClickListener(v -> stepFreq(1));
 
+        mApplyBtn.setOnClickListener(v -> applyFreqIndex(mPendingIndex));
+
         mFreqSeekBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override
             public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
                 if (fromUser && progress >= 0 && progress < mFreqLabels.size()) {
+                    mPendingIndex = progress;
                     mFreqText.setText(mFreqLabels.get(progress));
                 }
             }
@@ -141,7 +148,6 @@ public class ClusterControlView extends RecyclerViewItem {
             @Override
             public void onStopTrackingTouch(SeekBar seekBar) {
                 mDragging = false;
-                applyFreqIndex(seekBar.getProgress());
             }
         });
 
@@ -161,17 +167,20 @@ public class ClusterControlView extends RecyclerViewItem {
 
     private void stepFreq(int delta) {
         if (mFreqLabels.isEmpty()) return;
-        int current = mFreqIndex;
+        int current = mPendingIndex;
+        if (current < 0) current = mFreqIndex;
         if (current < 0) current = 0;
         int next = Math.max(0, Math.min(mFreqLabels.size() - 1, current + delta));
         if (next != current) {
-            applyFreqIndex(next);
+            mPendingIndex = next;
+            syncSliderAndLabels();
         }
     }
 
     private void applyFreqIndex(int index) {
         if (index < 0 || index >= mFreqLabels.size()) return;
         mFreqIndex = index;
+        mPendingIndex = index;
         if (mFreqListener != null) {
             mFreqListener.onFreqSelected(index);
         }
@@ -201,7 +210,10 @@ public class ClusterControlView extends RecyclerViewItem {
         if (mFreqLabels.isEmpty()) return;
         String[] items = mFreqLabels.toArray(new String[0]);
         mDialog = new Dialog(context)
-                .setItems(items, (dialog, which) -> applyFreqIndex(which))
+                .setItems(items, (dialog, which) -> {
+                    mPendingIndex = which;
+                    syncSliderAndLabels();
+                })
                 .setOnDismissListener(dialog -> mDialog = null);
         if (mTitle != null) {
             mDialog.setTitle(mTitle + " - " + context.getString(R.string.frequencies));
@@ -260,7 +272,12 @@ public class ClusterControlView extends RecyclerViewItem {
 
     public void setFreqIndex(int index) {
         if (mDragging) return;
+        if (mPendingIndex != -1 && mPendingIndex != mFreqIndex) {
+            mFreqIndex = index;
+            return;
+        }
         mFreqIndex = index;
+        mPendingIndex = index;
         syncSliderAndLabels();
     }
 
@@ -273,13 +290,16 @@ public class ClusterControlView extends RecyclerViewItem {
         if (mFreqIndex < 0 || mFreqIndex > maxProgress) {
             mFreqIndex = maxProgress;
         }
-        if (mFreqText != null && !mFreqLabels.isEmpty() && mFreqIndex >= 0 && mFreqIndex < mFreqLabels.size()) {
-            mFreqText.setText(mFreqLabels.get(mFreqIndex));
+        if (mPendingIndex < 0 || mPendingIndex > maxProgress) {
+            mPendingIndex = mFreqIndex;
+        }
+        if (mFreqText != null && !mFreqLabels.isEmpty() && mPendingIndex >= 0 && mPendingIndex < mFreqLabels.size()) {
+            mFreqText.setText(mFreqLabels.get(mPendingIndex));
         }
         if (mFreqSeekBar != null) {
             mFreqSeekBar.setMax(maxProgress);
             if (!mDragging) {
-                mFreqSeekBar.setProgress(mFreqIndex);
+                mFreqSeekBar.setProgress(mPendingIndex);
             }
         }
     }
@@ -313,6 +333,9 @@ public class ClusterControlView extends RecyclerViewItem {
         }
         if (mFreqSliderRow != null) {
             mFreqSliderRow.setVisibility(hasFreqs ? View.VISIBLE : View.GONE);
+        }
+        if (mApplyBtn != null) {
+            mApplyBtn.setVisibility(hasFreqs ? View.VISIBLE : View.GONE);
         }
 
         if (hasFreqs) {
