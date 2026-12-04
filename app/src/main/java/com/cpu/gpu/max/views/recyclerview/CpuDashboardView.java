@@ -62,7 +62,15 @@ public class CpuDashboardView extends RecyclerViewItem {
     public void setOverallUsage(int percent, String label) {
         mOverallPercent = Math.max(0, Math.min(100, percent));
         mOverallLabel = label;
-        refresh();
+        if (mOverallContainer != null) {
+            mOverallContainer.setVisibility(mShowOverall ? View.VISIBLE : View.GONE);
+        }
+        if (mOverallProgress != null) {
+            mOverallProgress.setProgress(mOverallPercent);
+        }
+        if (mOverallText != null) {
+            mOverallText.setText(mOverallLabel != null ? mOverallLabel : (mOverallPercent + "%"));
+        }
     }
 
     public void setRows(List<BarRow> rows) {
@@ -71,7 +79,6 @@ public class CpuDashboardView extends RecyclerViewItem {
             mRows.addAll(rows);
         }
         rebuildRows();
-        refresh();
     }
 
     public void updateRow(int index, int percent, String valueText) {
@@ -128,7 +135,9 @@ public class CpuDashboardView extends RecyclerViewItem {
         if (mOverallText != null) {
             mOverallText.setText(mOverallLabel != null ? mOverallLabel : (mOverallPercent + "%"));
         }
-        rebuildRows();
+        if (mBarsContainer != null && mBarsContainer.getChildCount() != mRows.size()) {
+            rebuildRows();
+        }
     }
 
     @Override

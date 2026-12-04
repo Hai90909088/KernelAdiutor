@@ -35,15 +35,15 @@ android {
             if (file("${rootDir}/debug.keystore").exists()) {
                 signingConfig signingConfigs.debugConfig
             }
-        }
-        debugProguard {
-            initWith debug
             minifyEnabled true
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
 
         release {
+            if (file("${rootDir}/debug.keystore").exists()) {
+                signingConfig signingConfigs.debugConfig
+            }
             minifyEnabled true
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
@@ -51,6 +51,7 @@ android {
     }
     lint {
         abortOnError = false
+        checkReleaseBuilds = false
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_1_8

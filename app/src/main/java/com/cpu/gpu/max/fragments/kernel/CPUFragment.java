@@ -61,6 +61,8 @@ public class CPUFragment extends RecyclerViewFragment {
     private final List<CPUFreq.Cluster> mScreenOffClusters = new ArrayList<>();
     private ClusterControlView mUnifiedControl;
     private List<Integer> mUnifiedFreqs;
+    private String mCurGovernor;
+    private int mCurMaxFreq;
 
     private PathReaderFragment mGovernorTunableFragment;
     private Dialog mGovernorTunableErrorDialog;
@@ -590,6 +592,9 @@ public class CPUFragment extends RecyclerViewFragment {
             }
         }
 
+        mCurGovernor = mCPUFreq.getGovernor(0, false);
+        mCurMaxFreq = mCPUFreq.getMaxFreq(0, false);
+
         for (ClusterHolder holder : mClusterHolders) {
             int cpu = holder.cluster.firstCpu;
             holder.curFreq = readClusterCurFreq(holder.cluster);
@@ -640,15 +645,11 @@ public class CPUFragment extends RecyclerViewFragment {
         }
 
         if (mUnifiedControl != null) {
-            String gov = mCPUFreq.getGovernor(0, false);
-            if (gov != null && !gov.isEmpty()) {
-                mUnifiedControl.setCurrentGovernor(gov);
+            if (mCurGovernor != null && !mCurGovernor.isEmpty()) {
+                mUnifiedControl.setCurrentGovernor(mCurGovernor);
             }
-            if (mUnifiedFreqs != null && !mUnifiedFreqs.isEmpty()) {
-                int maxF = mCPUFreq.getMaxFreq(0, false);
-                if (maxF > 0) {
-                    mUnifiedControl.setFreqIndex(findClosestFreqIndex(mUnifiedFreqs, maxF));
-                }
+            if (mUnifiedFreqs != null && !mUnifiedFreqs.isEmpty() && mCurMaxFreq > 0) {
+                mUnifiedControl.setFreqIndex(findClosestFreqIndex(mUnifiedFreqs, mCurMaxFreq));
             }
         }
 
